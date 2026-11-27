@@ -1,0 +1,41 @@
+name: Daily Jamaica dashboard
+
+on:
+  schedule:
+    - cron: "0 11 * * *"   # 11:00 UTC = 6:00am Jamaica time
+  workflow_dispatch:        # lets you run it manually from the Actions tab
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build dashboard
+        run: python jamaica_on_this_day.py
+        env:
+          LASTFM_KEY: ${{ secrets.LASTFM_KEY }}
+      - name: Prepare site
+        run: |
+          mkdir site
+          cp dashboard.html site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
